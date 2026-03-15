@@ -7,7 +7,7 @@ use global_hotkey::{
 
 use crate::AppEvent;
 
-/// Registers Option+Space and returns the manager (must stay alive).
+/// Registers Ctrl+Option+Space and returns the manager (must stay alive).
 /// Hotkey events are forwarded as `AppEvent` on `event_tx`.
 pub struct HotkeyListener {
     _manager: GlobalHotKeyManager,
@@ -18,7 +18,7 @@ pub struct HotkeyListener {
 impl HotkeyListener {
     pub fn new(event_tx: Sender<AppEvent>) -> Result<Self> {
         let manager = GlobalHotKeyManager::new()?;
-        let hotkey = HotKey::new(Some(Modifiers::ALT), Code::Space);
+        let hotkey = HotKey::new(Some(Modifiers::ALT | Modifiers::CONTROL), Code::Space);
         let hotkey_id = hotkey.id();
         manager.register(hotkey)?;
 

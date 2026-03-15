@@ -35,11 +35,11 @@ fn main() -> Result<()> {
     let menu = muda::Menu::new();
     menu.append(&quit_item)?;
 
-    // Minimal 16×16 RGBA icon (blue square placeholder).
-    let icon_rgba: Vec<u8> = (0..16 * 16)
-        .flat_map(|_| [0x4a_u8, 0x90_u8, 0xd9_u8, 0xff_u8])
-        .collect();
-    let tray_icon = tray_icon::Icon::from_rgba(icon_rgba, 16, 16)?;
+    // Icon rendered at build time from assets/icon.svg (88×88 @2x for Retina).
+    let icon_png = include_bytes!(concat!(env!("OUT_DIR"), "/icon.png"));
+    let icon_img = image::load_from_memory(icon_png)?.into_rgba8();
+    let (iw, ih) = icon_img.dimensions();
+    let tray_icon = tray_icon::Icon::from_rgba(icon_img.into_raw(), iw, ih)?;
 
     // EventLoop must be created on the main thread (macOS requirement).
     let event_loop = EventLoop::new();
@@ -47,7 +47,7 @@ fn main() -> Result<()> {
     // TrayIcon must be created after the EventLoop on macOS.
     let _tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("chuchote — hold Option+Space to dictate")
+        .with_tooltip("chuchote — hold Ctrl+Option+Space to dictate")
         .with_icon(tray_icon)
         .build()?;
 
@@ -74,22 +74,26 @@ fn main() -> Result<()> {
                     if let Err(e) = audio.start() {
                         eprintln!("[main] start recording: {e}");
                     } else {
+                        eprintln!("[main] recording started");
                         recording = true;
                     }
                 }
                 AppEvent::StopRecording if recording => {
                     recording = false;
+                    eprintln!("[main] recording stopped, transcribing…");
                     let transcriber = std::sync::Arc::clone(&transcriber);
                     match audio.stop() {
                         Ok(samples) => {
+                            eprintln!("[main] captured {} samples ({:.1}s)", samples.len(), samples.len() as f32 / 16_000.0);
                             std::thread::spawn(move || {
                                 match transcriber.transcribe(&samples) {
                                     Ok(text) if !text.is_empty() => {
+                                        eprintln!("[main] transcribed: {text:?}");
                                         if let Err(e) = paste::paste_text(&text) {
                                             eprintln!("[main] paste error: {e}");
                                         }
                                     }
-                                    Ok(_) => {}
+                                    Ok(_) => eprintln!("[main] transcription returned empty"),
                                     Err(e) => eprintln!("[main] transcription: {e}"),
                                 }
                             });

@@ -3,9 +3,22 @@ name = "chuchote"
 version = "0.1.0"
 edition = "2021"
 
+[package.metadata.bundle]
+identifier = "com.chuchote.app"
+category = "Utility"
+osx_minimum_system_version = "13.0"
+
+[package.metadata.bundle.plist]
+LSUIElement = true
+NSMicrophoneUsageDescription = "chuchote needs the microphone to transcribe speech."
+NSAccessibilityUsageDescription = "chuchote needs Accessibility access to type transcribed text."
+
 [[bin]]
 name = "chuchote"
 path = "src/main.rs"
+
+[build-dependencies]
+resvg = "0.44"
 
 [dependencies]
 cpal = "0.15"
@@ -16,4 +29,6 @@ tao = "0.29"
 tray-icon = "0.17"
 muda = "0.14"
 crossbeam-channel = "0.5"
+arboard = "3"
 anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
